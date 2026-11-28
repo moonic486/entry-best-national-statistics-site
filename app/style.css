@@ -1340,3 +1340,17 @@ main { display: block; min-height: 60vh; }
   .edition-stamp > div:nth-child(2n) { border-right: 0; }
   .edition-stamp > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
 }
+
+/* ---------- touch targets and source legibility on phones ---------- */
+
+@media (max-width: 620px) {
+  .tab { min-height: 44px; padding-top: 4px; }
+  .legend-item { min-height: 44px; }
+  .seg button { min-height: 44px; padding-left: 13px; padding-right: 13px; }
+  .search-trigger { min-height: 44px; }
+  #search-close { min-height: 44px; padding: 0 6px; }
+  .plate-foot { font-size: 10px; }
+  .table-caption { font-size: 10px; }
+  .ledger td.src { font-size: 9.5px; }
+  .kpi-meta { font-size: 9.5px; }
+}

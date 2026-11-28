@@ -116,6 +116,8 @@
   /* ---------- mobile menu ---------- */
 
   function openMenu() {
+    const masthead = document.getElementById("masthead");
+    menu.style.top = masthead.getBoundingClientRect().height + "px";
     menu.hidden = false;
     menuBtn.setAttribute("aria-expanded", "true");
     document.body.style.overflow = "hidden";
