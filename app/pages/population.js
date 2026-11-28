@@ -140,10 +140,10 @@
             <div class="data-table-wrap">
               <table class="data-table" id="region-table">
                 <thead><tr>
-                  <th data-sort="name" scope="col">Region</th>
-                  <th data-sort="pop2023" class="num" scope="col" aria-sort="descending">Population <span class="sort-mark">↓</span></th>
-                  <th data-sort="change" class="num" scope="col">2018–23</th>
-                  <th data-sort="share" class="num" scope="col">Share</th>
+                  <th data-sort="name" scope="col" tabindex="0">Region</th>
+                  <th data-sort="pop2023" class="num" scope="col" tabindex="0" aria-sort="descending">Population <span class="sort-mark">↓</span></th>
+                  <th data-sort="change" class="num" scope="col" tabindex="0">2018–23</th>
+                  <th data-sort="share" class="num" scope="col" tabindex="0">Share</th>
                 </tr></thead>
                 <tbody></tbody>
               </table>
@@ -338,11 +338,15 @@
       });
     });
     root.querySelectorAll("#region-table thead th[data-sort]").forEach((th) => {
-      th.addEventListener("click", () => {
+      const sortBy = () => {
         const k = th.getAttribute("data-sort");
         state.dir = state.sort === k ? -state.dir : k === "name" ? 1 : -1;
         state.sort = k;
         tableRows();
+      };
+      th.addEventListener("click", sortBy);
+      th.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sortBy(); }
       });
     });
 
