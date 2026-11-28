@@ -201,17 +201,10 @@
     }
 
     drawCompare();
-    root.querySelectorAll("[data-mode]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        mode = btn.getAttribute("data-mode");
-        root.querySelectorAll("[data-mode]").forEach((b) => {
-          const on = b === btn;
-          b.classList.toggle("is-active", on);
-          b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        compareEl.innerHTML = "";
-        drawCompare();
-      });
+    U.bindTabs(root, "data-mode", (btn) => {
+      mode = btn.getAttribute("data-mode");
+      compareEl.innerHTML = "";
+      drawCompare();
     });
 
     /* sectors */

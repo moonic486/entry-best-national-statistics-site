@@ -82,51 +82,80 @@
       ? searchItems.filter((it) => (it.name + " " + it.note + " " + it.kind).toLowerCase().includes(q)).slice(0, 10)
       : searchItems.filter((it) => it.kind === "Chapter" || it.kind === "Indicator").slice(0, 10);
     selected = 0;
-    searchResults.innerHTML = list.map((it, i) => `<li><a href="#/${it.route}" data-i="${i}"${i === 0 ? ' class="is-selected"' : ""}>
+    searchResults.innerHTML = list.map((it, i) => `<li role="presentation"><a role="option" href="#/${it.route}" id="search-opt-${i}" data-i="${i}"${i === 0 ? ' class="is-selected" aria-selected="true"' : ""}>
       <span class="sr-kind">${it.kind}</span><span class="sr-name">${window.TiroUI.esc(it.name)}</span><span class="sr-note">${window.TiroUI.esc(it.note)}</span>
     </a></li>`).join("");
     searchEmpty.hidden = list.length > 0;
+    searchInput.setAttribute("aria-activedescendant", list.length ? "search-opt-0" : "");
   }
 
   function moveSearch(dir) {
     const links = [...searchResults.querySelectorAll("a")];
     if (!links.length) return;
     links[selected] && links[selected].classList.remove("is-selected");
+    links.forEach((a) => a.removeAttribute("aria-selected"));
     selected = (selected + dir + links.length) % links.length;
     links[selected].classList.add("is-selected");
+    links[selected].setAttribute("aria-selected", "true");
+    searchInput.setAttribute("aria-activedescendant", links[selected].id);
     links[selected].scrollIntoView({ block: "nearest" });
   }
 
   function openSearch() {
-    lastFocus = document.activeElement;
+    lastFocus = document.activeElement && document.activeElement !== document.body && document.activeElement.offsetParent ? document.activeElement : searchTrigger;
     searchSheet.hidden = false;
+    searchSheet.removeAttribute("aria-hidden");
     searchTrigger.setAttribute("aria-expanded", "true");
+    searchInput.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
     searchInput.value = "";
     renderSearch();
     window.setTimeout(() => searchInput.focus(), 20);
   }
 
-  function closeSearch() {
+  function closeSearch(restore) {
     if (searchSheet.hidden) return;
     searchSheet.hidden = true;
+    searchSheet.setAttribute("aria-hidden", "true");
     searchTrigger.setAttribute("aria-expanded", "false");
-    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    searchInput.setAttribute("aria-expanded", "false");
+    if (document.body.style.overflow === "hidden") document.body.style.overflow = "";
+    if (restore !== false && lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
 
   /* ---------- mobile menu ---------- */
 
   function openMenu() {
     const masthead = document.getElementById("masthead");
+    lastFocus = menuBtn;
     menu.style.top = masthead.getBoundingClientRect().height + "px";
     menu.hidden = false;
+    menu.removeAttribute("aria-hidden");
     menuBtn.setAttribute("aria-expanded", "true");
+    menuBtn.setAttribute("aria-label", "Close menu");
     document.body.style.overflow = "hidden";
+    window.setTimeout(() => {
+      const first = menu.querySelector("a, button");
+      if (first) first.focus();
+    }, 20);
   }
-  function closeMenu() {
+  function closeMenu(restore) {
     if (menu.hidden) return;
     menu.hidden = true;
+    menu.setAttribute("aria-hidden", "true");
     menuBtn.setAttribute("aria-expanded", "false");
-    document.body.style.overflow = "";
+    menuBtn.setAttribute("aria-label", "Open menu");
+    if (document.body.style.overflow === "hidden") document.body.style.overflow = "";
+    if (restore && lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+
+  function trapFocus(container, event) {
+    const items = [...container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
   /* ---------- routing ---------- */
@@ -169,8 +198,8 @@
 
   async function render() {
     const route = routeFromHash();
-    closeMenu();
-    closeSearch();
+    closeMenu(false);
+    closeSearch(false);
     window.TiroChart.clearAll();
     window.__shotReady = false;
     try {
@@ -202,8 +231,15 @@
 
   window.addEventListener("hashchange", render);
 
-  document.getElementById("search-close").addEventListener("click", closeSearch);
-  searchTrigger.addEventListener("click", openSearch);
+  const skip = document.querySelector(".skip-link");
+  if (skip) skip.addEventListener("click", (e) => {
+    e.preventDefault();
+    main.focus();
+    main.scrollIntoView({ block: "start" });
+  });
+
+  document.getElementById("search-close").addEventListener("click", () => closeSearch(true));
+  searchTrigger.addEventListener("click", () => { closeMenu(false); openSearch(); });
   document.getElementById("mobile-search").addEventListener("click", () => { closeMenu(); openSearch(); });
   searchSheet.addEventListener("click", (e) => { if (e.target === searchSheet) closeSearch(); });
   searchInput.addEventListener("input", renderSearch);
@@ -223,21 +259,25 @@
     location.hash = a.getAttribute("href").slice(1);
   });
 
-  menuBtn.addEventListener("click", () => { menu.hidden ? openMenu() : closeMenu(); });
+  menuBtn.addEventListener("click", () => { menu.hidden ? openMenu() : closeMenu(true); });
   menu.addEventListener("click", (e) => {
-    if (e.target.closest("a") || e.target.closest("button")) closeMenu();
+    if (e.target.closest("a") || e.target.closest("button")) closeMenu(false);
   });
 
   document.addEventListener("keydown", (e) => {
     const tag = (document.activeElement && document.activeElement.tagName) || "";
     const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
     if (e.key === "Escape") {
-      if (!searchSheet.hidden) closeSearch();
-      else if (!menu.hidden) closeMenu();
+      if (!searchSheet.hidden) closeSearch(true);
+      else if (!menu.hidden) closeMenu(true);
     }
     if ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k")) {
       e.preventDefault();
       openSearch();
+    }
+    if (e.key === "Tab") {
+      if (!searchSheet.hidden) trapFocus(searchSheet.querySelector(".search-panel"), e);
+      else if (!menu.hidden) trapFocus(menu, e);
     }
   });
 

@@ -205,16 +205,9 @@
       });
     };
     ageChart();
-    root.querySelectorAll("[data-year]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.year = btn.getAttribute("data-year");
-        root.querySelectorAll("[data-year]").forEach((b) => {
-          const on = b === btn;
-          b.classList.toggle("is-active", on);
-          b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        ageChart();
-      });
+    U.bindTabs(root, "data-year", (btn) => {
+      state.year = btn.getAttribute("data-year");
+      ageChart();
     });
 
     /* population line */
@@ -246,16 +239,9 @@
       }
     };
     popChart();
-    root.querySelectorAll("[data-mode]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        mode = btn.getAttribute("data-mode");
-        root.querySelectorAll("[data-mode]").forEach((b) => {
-          const on = b === btn;
-          b.classList.toggle("is-active", on);
-          b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        popChart();
-      });
+    U.bindTabs(root, "data-mode", (btn) => {
+      mode = btn.getAttribute("data-mode");
+      popChart();
     });
 
     /* migration */
@@ -307,20 +293,21 @@
         }
       });
       tbody.querySelectorAll("tr").forEach((tr) => {
-        tr.addEventListener("mouseenter", () => {
-          const name = tr.getAttribute("data-region");
-          paths().forEach((p) => p.classList.toggle("is-active", p.getAttribute("aria-label").startsWith(name + ":")));
-        });
-        tr.addEventListener("mouseleave", () => paths().forEach((p) => p.classList.remove("is-active")));
+        tr.addEventListener("mouseenter", () => mapApi.highlight(tr.getAttribute("data-region")));
+        tr.addEventListener("mouseleave", () => mapApi.highlight(null));
       });
     }
 
-    C.map(mapEl, {
+    const mapApi = C.map(mapEl, {
       data: reg.filter((r) => r.island !== "Chatham"),
       geo: window.TIRO_GEO,
       ariaLabel: "Regional population and growth, 2018 to 2023",
       onHover: (name) => {
         tbody.querySelectorAll("tr").forEach((tr) => tr.classList.toggle("is-linked", tr.getAttribute("data-region") === name));
+        if (name) {
+          const row = tbody.querySelector(`tr[data-region="${name}"]`);
+          if (row) row.scrollIntoView({ block: "nearest" });
+        }
       },
     });
     tableRows();

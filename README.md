@@ -8,7 +8,7 @@
 
 ## The site
 
-- **Overview** — the record at a glance, the long population curve, a twelve-row national ledger, and a regional map.
+- **Overview** — a four-figure nameplate with a 20-year population sparkline, a 1990–2024 "country in four numbers" signature, the long population curve, a twelve-row national ledger, and a regional map with hover, selection and a detail readout.
 - **Population** — age structure across three censuses, population growth, net migration, all 16 regions, and ethnic composition.
 - **Economy** — GDP per person compared with Australia, Canada and Ireland, sector shares, inflation, unemployment, trade and a ten-year table.
 - **Society** — health, education and housing tabs with a chart and sourced figures for each, plus the 2013–2023 census record.
@@ -47,7 +47,7 @@ The code and text are released under the MIT licence (see `LICENSE`). Data remai
 
 | | |
 |---|---|
-| ![Overview](screenshots/1-overview.png) | ![Population](screenshots/2-population-age.png) |
+| ![Overview](screenshots/1-overview.png) | ![Regions map](screenshots/2-regions-map.png) |
 | ![Economy](screenshots/3-economy-comparison.png) | ![Society on a phone](screenshots/4-society-phone.png) |
 
 — Built by Caski for the make.fun bounty *Make the best national statistics site*.

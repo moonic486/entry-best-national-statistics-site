@@ -70,7 +70,9 @@ No all-caps eyebrow labels, no letter-spaced uppercase running heads, no gradien
 
 **KPI band.** Four columns divided by 1px rules, no boxes. Label (mono 11px, ink-2), value (Bodoni 42px), change (mono, rust or sea), year + source (mono 10.5px). On mobile it becomes a 2×2 grid.
 
-**Map.** Sea-2 land, paper hairlines between regions, no drop shadow, no faux 3D. Hover fills a region gold at 35%; the matching table row gets a sea left edge. Population bubbles are 1px ink circles with 8% sea fill, sized by square root. A north arrow and a 200 km scale are drawn in mono.
+**Nameplate.** The first screen carries one measured band under the headline: four linked figures (population, GDP per person, life expectancy, net migration), each with a mono label, a Bodoni number that counts up once, its change, year and source. To its right, a hand-drawn 20-year population sparkline draws in with the plate; a gold dot marks the latest year. The band becomes a 2×2 grid at 900px and keeps its rules rather than becoming cards.
+
+**Map.** Sea-2 land, paper hairlines between regions, no drop shadow, no faux 3D. Hover fills a region gold at 35%; the matching table row gets a sea left edge. Click, tap or Enter holds a region with an ink outline and a gold fill, and fills a detail readout beneath the map; Escape clears it. Every region is a keyboard button with a population-and-growth label. Population bubbles are 1px ink circles with 8% sea fill, sized by square root. A north arrow and a 200 km scale are drawn in mono.
 
 **Footer.** Four columns of small text on `--paper-2`, separated by a 1px rule; the final line names the licence, the edition, and the independent status.
 
@@ -104,11 +106,13 @@ No ambient shadows. Depth comes from **rules and paper tone**: plates are white 
 
 **Level L1–L2, restrained.** One orchestrated arrival per page, then motion only in answer to a person.
 
-- Page arrival: headline lines clip-reveal upward (420ms, stagger 70ms), chart lines draw with `stroke-dashoffset` (850ms) and bars grow once (550ms); figures appear with the headline reveal, never as a count-up. Nothing animates on scroll.
-- Chart hover: crosshair rule, series dots, tooltip with year/value/source. Touch: tap a point to pin the tooltip; tap elsewhere to dismiss. Tabs swap series with a 160ms cross-fade; no layout jump.
+- Page arrival: headline lines clip-reveal upward (420ms, stagger 70ms); the four nameplate figures count up once (900ms) and the sparkline draws with `stroke-dashoffset` (1.45s). The final values are in the markup and in a screen-reader span, so motion is never the only carrier of the number.
+- Chart draw-in waits for `IntersectionObserver`: a plate is drawn only when at least 12% of it is on screen, then lines draw once (850ms), bars grow once (550ms), and stacked areas fade in. Re-renders at a new width draw again; scrolling back does not replay the arrival.
+- The editorial signature — four 1990/2024 slopes for life expectancy, GDP per person, infant mortality and urban population — draws its connecting lines when the section enters view.
+- Chart hover: crosshair rule, series dots, tooltip with year/value/source. Keyboard: each plot is a focusable slider; arrows step through years, Home/End jump to the ends, and the same text is written to a polite live region. Bars, dumbbell rows and map regions are focusable individually. Touch: tap a point to pin the tooltip; the tooltip becomes a full-width bar at the top of the plot; tap elsewhere to dismiss. Tabs swap series with a 160ms cross-fade; arrow keys move between tabs; no layout jump.
 - Table row hover highlights the matching map region and vice versa.
 - Mobile menu and search sheet: 180ms opacity + 6px rise.
-- All transitions use `cubic-bezier(.2,.7,.2,1)`; `prefers-reduced-motion: reduce` removes transforms, count-ups, and draw animations, leaving instant state changes.
+- All transitions use `cubic-bezier(.2,.7,.2,1)`; `prefers-reduced-motion: reduce` removes transforms, count-ups, draw animations and scroll-triggered arrivals, leaving the final state instantly.
 - No parallax, no scroll-jacking, no cursor followers, no looping background animation.
 
 ## 8. Do's and don'ts
@@ -146,7 +150,7 @@ No ambient shadows. Depth comes from **rules and paper tone**: plates are white 
 | 600–899px | single column, nav becomes a menu button, side-by-side plates stack, tables drop secondary columns |
 | ≤599px | 20px margins, display 3.4rem, 2×2 KPI grid, 300px chart height, region table becomes a compact 3-column list, search sheet full-screen, 44px targets |
 
-At 390px the page must have zero horizontal overflow. The map scales to 78vw with its labels at 10px; the chart tooltip becomes a fixed bar above the plot.
+At 390px the page must have zero horizontal overflow. The map scales to the column width with its labels at 10px; the nameplate and the signature become 2×2 grids; the chart tooltip becomes a contained bar across the top of the plot. The mobile menu and search sheet trap Tab, close on Escape and return focus to the control that opened them.
 
 ---
 

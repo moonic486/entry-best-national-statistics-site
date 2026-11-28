@@ -36,6 +36,31 @@ window.TiroChart = (function () {
 
   function clearAll() {
     while (observers.length) observers.pop().disconnect();
+    revealers.forEach((io) => io.disconnect());
+    revealers.clear();
+  }
+
+  function plain(html) {
+    return String(html).replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+  }
+
+  /* Draw-in waits until the plate is actually on screen. The marks carry their
+     animation paused; the class below releases it once, and only once. */
+  const revealers = new Map();
+  function reveal(container, svg) {
+    if (!svg || reduced) { if (svg) svg.classList.add("is-drawn"); return; }
+    if (!("IntersectionObserver" in window)) { svg.classList.add("is-drawn"); return; }
+    const old = revealers.get(container);
+    if (old) old.disconnect();
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        svg.classList.add("is-drawn");
+        io.disconnect();
+        revealers.delete(container);
+      }
+    }, { threshold: .12, rootMargin: "0px 0px -30px 0px" });
+    io.observe(container);
+    revealers.set(container, io);
   }
 
   function frame(container, height, draw) {
@@ -44,6 +69,10 @@ window.TiroChart = (function () {
     tip.className = "chart-tip";
     tip.setAttribute("aria-hidden", "true");
     container.appendChild(tip);
+    const live = document.createElement("p");
+    live.className = "chart-live sr-only";
+    live.setAttribute("aria-live", "polite");
+    container.appendChild(live);
     let lastWidth = 0;
     let pending = 0;
     const render = () => {
@@ -51,7 +80,8 @@ window.TiroChart = (function () {
       if (!width) return;
       lastWidth = width;
       container.querySelectorAll("svg").forEach((n) => n.remove());
-      draw(width, height, tip);
+      const svg = draw(width, height, tip, live);
+      reveal(container, svg);
     };
     render();
     const ro = new ResizeObserver((entries) => {
@@ -68,6 +98,13 @@ window.TiroChart = (function () {
     tip.innerHTML = html;
     tip.classList.add("is-on");
     const w = container.clientWidth;
+    if (window.matchMedia("(max-width: 620px)").matches) {
+      tip.style.left = "8px";
+      tip.style.top = "4px";
+      tip.style.width = Math.max(160, w - 16) + "px";
+      return;
+    }
+    tip.style.width = "";
     const half = Math.min(105, Math.max(64, tip.offsetWidth / 2));
     const left = Math.max(half + 2, Math.min(w - half - 2, x));
     tip.style.left = left + "px";
@@ -120,9 +157,9 @@ window.TiroChart = (function () {
     return d;
   }
 
-  function aria(svg, label) {
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", label);
+  function aria(svg, label, interactive) {
+    svg.setAttribute("role", interactive ? "group" : "img");
+    svg.setAttribute("aria-label", interactive ? label + ". Use the arrow keys to read values." : label);
   }
 
   function line(container, opts) {
@@ -132,7 +169,7 @@ window.TiroChart = (function () {
       lastPoint: true, min: null, max: null, ariaLabel: "Line chart", tipFor: null,
       legend: false, endLabels: false,
     }, opts);
-    frame(container, o.height, (w, h, tip) => {
+    frame(container, o.height, (w, h, tip, live) => {
       const hasRight = o.series.some((s) => s.axis === "right");
       const narrow = w < 560;
       const showEnd = o.endLabels && w >= 700;
@@ -140,7 +177,7 @@ window.TiroChart = (function () {
       const pw = w - m.l - m.r;
       const ph = h - m.t - m.b;
       const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", height: h }, container);
-      aria(svg, o.ariaLabel);
+      aria(svg, o.ariaLabel, true);
       const leftSeries = o.series.filter((s) => (s.axis || "left") === "left");
       const rightSeries = o.series.filter((s) => s.axis === "right");
       let [lmin, lmax] = domainOf(o.series, "left");
@@ -215,6 +252,7 @@ window.TiroChart = (function () {
           p.style.strokeDasharray = len;
           p.style.strokeDashoffset = len;
           p.style.animation = `tiro-draw .85s cubic-bezier(.2,.7,.2,1) ${si * 0.08}s forwards`;
+          p.style.animationPlayState = "paused";
         }
         if (o.lastPoint) {
           for (let i = points.length - 1; i >= 0; i--) {
@@ -252,18 +290,17 @@ window.TiroChart = (function () {
         text(svg, x + dx, yTop - 3, a.text, "annotation-text" + (a.strong ? " is-strong" : ""), { "text-anchor": anchor });
       });
 
-      // hover layer
+      // hover + keyboard layer
       const hover = el("g", { opacity: 0 }, svg);
       const hline = el("line", { class: "hover-line", y1: m.t, y2: m.t + ph }, hover);
       const dots = o.series.map((s) => el("circle", { r: 4, class: "hover-dot", fill: s.color || "var(--sea)" }, hover));
-      const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "hit" }, svg);
+      const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "hit", tabindex: "0", role: "slider",
+        "aria-label": "Read chart values", "aria-valuemin": "0", "aria-valuemax": String(o.x.length - 1) }, svg);
       let pinned = -1;
-      const move = (ev) => {
-        const rect = svg.getBoundingClientRect();
-        const scale = w / rect.width;
-        const px = (ev.clientX - rect.left) * scale;
-        let i = Math.round(((px - m.l) / pw) * (o.x.length - 1));
+      let focused = -1;
+      const activate = (i, atX, atY) => {
         i = Math.max(0, Math.min(o.x.length - 1, i));
+        focused = i;
         const x = xOf(i);
         hline.setAttribute("x1", x); hline.setAttribute("x2", x);
         let topY = m.t + ph;
@@ -278,14 +315,41 @@ window.TiroChart = (function () {
         hover.setAttribute("opacity", 1);
         const html = o.tipFor ? o.tipFor(i) : `<span class="tip-year">${esc(o.xFormat(o.x[i], i))}</span>` +
           o.series.map((s) => `<span class="tip-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><b>${esc((s.axis === "right" ? o.y2Format : o.yFormat)(s.values[i]))}</b></span>`).join("");
-        showTip(tip, html, x, Math.max(32, topY - 8), container);
+        showTip(tip, html, atX == null ? x : atX, Math.max(32, atY == null ? topY - 8 : atY), container);
+        live.textContent = plain(html);
+        hit.setAttribute("aria-valuenow", String(i));
+        hit.setAttribute("aria-valuetext", plain(html));
       };
+      const move = (ev) => {
+        const rect = svg.getBoundingClientRect();
+        const scale = w / rect.width;
+        const px = (ev.clientX - rect.left) * scale;
+        activate(Math.round(((px - m.l) / pw) * (o.x.length - 1)));
+      };
+      const hide = () => { if (document.activeElement === hit) return; hover.setAttribute("opacity", 0); hideTip(tip); };
       hit.addEventListener("pointermove", move);
       hit.addEventListener("pointerdown", (ev) => { pinned = 1; move(ev); });
-      hit.addEventListener("pointerleave", () => { if (pinned > 0) return; hover.setAttribute("opacity", 0); hideTip(tip); });
+      hit.addEventListener("pointerleave", () => { if (pinned > 0) return; hide(); });
+      hit.addEventListener("focus", () => {
+        if (focused < 0) focused = o.x.length - 1;
+        activate(focused);
+      });
+      hit.addEventListener("blur", () => { hover.setAttribute("opacity", 0); hideTip(tip); });
+      hit.addEventListener("keydown", (e) => {
+        let j = null;
+        if (e.key === "ArrowLeft" || e.key === "ArrowDown") j = focused - 1;
+        else if (e.key === "ArrowRight" || e.key === "ArrowUp") j = focused + 1;
+        else if (e.key === "Home") j = 0;
+        else if (e.key === "End") j = o.x.length - 1;
+        else if (e.key === "Escape") { hover.setAttribute("opacity", 0); hideTip(tip); return; }
+        if (j == null) return;
+        e.preventDefault();
+        activate(j);
+      });
       container.onpointerdown = (ev) => {
         if (!hit.contains(ev.target)) { pinned = -1; hover.setAttribute("opacity", 0); hideTip(tip); }
       };
+      return svg;
     });
   }
 
@@ -295,7 +359,7 @@ window.TiroChart = (function () {
       valueFormat: fmt.int, ariaLabel: "Bar chart", max: null, labelWidth: 54,
       zero: true, barLabels: false, tipFor: null, target: null, legend: false,
     }, opts);
-    frame(container, o.height, (w, h, tip) => {
+    frame(container, o.height, (w, h, tip, live) => {
       const narrow = w < 560;
       const m = o.horizontal
         ? { t: 8, r: narrow ? 40 : 54, b: 24, l: narrow ? 96 : 118 }
@@ -303,7 +367,7 @@ window.TiroChart = (function () {
       const pw = w - m.l - m.r;
       const ph = h - m.t - m.b;
       const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", height: h }, container);
-      aria(svg, o.ariaLabel);
+      aria(svg, o.ariaLabel, true);
       let max = o.max;
       if (max == null) {
         max = 0;
@@ -336,14 +400,23 @@ window.TiroChart = (function () {
               rect.style.transformOrigin = "left center";
               rect.style.transform = "scaleX(0)";
               rect.style.animation = `tiro-grow-x .55s cubic-bezier(.2,.7,.2,1) ${Math.min(i * .02, .25)}s forwards`;
+              rect.style.animationPlayState = "paused";
             }
             if (o.barLabels) text(svg, m.l + len + 5, y + bh / 2 + 3, o.valueFormat(v), "hvalue");
-            rect.addEventListener("pointermove", (ev) => {
-              const html = o.tipFor ? o.tipFor(i) : `<span class="tip-year">${esc(lab)}</span><span class="tip-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><b>${esc(o.valueFormat(v))}</b></span>`;
+            const html = o.tipFor ? o.tipFor(i) : `<span class="tip-year">${esc(lab)}</span><span class="tip-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><b>${esc(o.valueFormat(v))}</b></span>`;
+            rect.setAttribute("tabindex", "0");
+            rect.setAttribute("role", "img");
+            rect.setAttribute("aria-label", plain(html));
+            const showBar = (ev) => {
               const r = svg.getBoundingClientRect();
-              showTip(tip, html, ev.clientX - r.left, Math.max(24, y), container);
-            });
-            rect.addEventListener("pointerleave", () => hideTip(tip));
+              const left = ev && ev.clientX ? ev.clientX - r.left : m.l + len;
+              showTip(tip, html, left, Math.max(24, y), container);
+              live.textContent = plain(html);
+            };
+            rect.addEventListener("pointermove", showBar);
+            rect.addEventListener("focus", () => showBar(null));
+            rect.addEventListener("blur", () => hideTip(tip));
+            rect.addEventListener("pointerleave", () => { if (document.activeElement !== rect) hideTip(tip); });
           });
         });
       } else {
@@ -374,18 +447,28 @@ window.TiroChart = (function () {
               rect.style.transformOrigin = "bottom center";
               rect.style.transform = "scaleY(0)";
               rect.style.animation = `tiro-grow-y .55s cubic-bezier(.2,.7,.2,1) ${Math.min(i * .04, .3)}s forwards`;
+              rect.style.animationPlayState = "paused";
             }
             if (o.barLabels && o.series.length === 1) text(svg, x + bw / 2 - 1, y - 5, o.valueFormat(v), "bar-value", { "text-anchor": "middle" });
-            rect.addEventListener("pointermove", (ev) => {
-              const html = o.tipFor ? o.tipFor(i) : `<span class="tip-year">${esc(lab)}</span><span class="tip-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><b>${esc(o.valueFormat(v))}</b></span>`;
+            const html = o.tipFor ? o.tipFor(i) : `<span class="tip-year">${esc(lab)}</span><span class="tip-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><b>${esc(o.valueFormat(v))}</b></span>`;
+            rect.setAttribute("tabindex", "0");
+            rect.setAttribute("role", "img");
+            rect.setAttribute("aria-label", plain(html));
+            const showBar = (ev) => {
               const r = svg.getBoundingClientRect();
-              showTip(tip, html, ev.clientX - r.left, Math.max(24, y - 6), container);
-            });
-            rect.addEventListener("pointerleave", () => hideTip(tip));
+              const left = ev && ev.clientX ? ev.clientX - r.left : x + bw / 2;
+              showTip(tip, html, left, Math.max(24, y - 6), container);
+              live.textContent = plain(html);
+            };
+            rect.addEventListener("pointermove", showBar);
+            rect.addEventListener("focus", () => showBar(null));
+            rect.addEventListener("blur", () => hideTip(tip));
+            rect.addEventListener("pointerleave", () => { if (document.activeElement !== rect) hideTip(tip); });
           });
         });
       }
       el("line", { x1: m.l, x2: m.l + pw, y1: m.t + ph, y2: m.t + ph, class: "axis-line" }, svg);
+      return svg;
     });
   }
 
@@ -394,13 +477,13 @@ window.TiroChart = (function () {
       height: 340, x: [], series: [], yFormat: (v) => v + "%", max: 100,
       ariaLabel: "Stacked area chart", tipFor: null, yTicks: 5,
     }, opts);
-    frame(container, o.height, (w, h, tip) => {
+    frame(container, o.height, (w, h, tip, live) => {
       const narrow = w < 560;
       const m = { t: 18, r: narrow ? 10 : 18, b: 30, l: narrow ? 38 : 46 };
       const pw = w - m.l - m.r;
       const ph = h - m.t - m.b;
       const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", height: h }, container);
-      aria(svg, o.ariaLabel);
+      aria(svg, o.ariaLabel, true);
       const max = o.max || Math.max(...o.x.map((_, i) => o.series.reduce((a, s) => a + (s.values[i] || 0), 0)));
       const t = ticks(0, max, o.yTicks);
       const top = Math.max(...t);
@@ -422,40 +505,67 @@ window.TiroChart = (function () {
         for (let i = 0; i < o.x.length; i++) d += "L" + xOf(i).toFixed(2) + " " + yOf(upper[i]).toFixed(2);
         for (let i = o.x.length - 1; i >= 0; i--) d += "L" + xOf(i).toFixed(2) + " " + yOf(base[i]).toFixed(2);
         d += "Z";
-        const p = el("path", { d, fill: s.color, opacity: .88, stroke: "var(--paper)", "stroke-width": 1 }, svg);
+        const p = el("path", { d, fill: s.color, opacity: .88, stroke: "var(--paper)", "stroke-width": 1, class: "stacked-area" }, svg);
         if (!reduced) {
           p.style.opacity = 0;
           p.style.animation = `tiro-fade .45s linear ${si * .06}s forwards`;
+          p.style.animationPlayState = "paused";
         }
         base = upper;
       });
       el("line", { x1: m.l, x2: m.l + pw, y1: m.t + ph, y2: m.t + ph, class: "axis-line" }, svg);
-      const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "hit" }, svg);
+      const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "hit", tabindex: "0", role: "slider",
+        "aria-label": "Read chart values", "aria-valuemin": "0", "aria-valuemax": String(o.x.length - 1) }, svg);
       const rule = el("line", { class: "hover-line", y1: m.t, y2: m.t + ph, opacity: 0 }, svg);
-      hit.addEventListener("pointermove", (ev) => {
-        const r = svg.getBoundingClientRect();
-        const px = (ev.clientX - r.left) * (w / r.width);
-        let i = Math.round(((px - m.l) / pw) * (o.x.length - 1));
+      let focused = o.x.length - 1;
+      const activate = (i) => {
         i = Math.max(0, Math.min(o.x.length - 1, i));
+        focused = i;
         const x = xOf(i);
         rule.setAttribute("x1", x); rule.setAttribute("x2", x); rule.setAttribute("opacity", 1);
         const html = o.tipFor ? o.tipFor(i) : `<span class="tip-year">${o.x[i]}</span>` + o.series.map((s) => `<span class="tip-row"><i style="background:${s.color}"></i><span>${esc(s.name)}</span><b>${esc(o.yFormat(s.values[i]))}</b></span>`).join("");
         showTip(tip, html, x, m.t + 44, container);
+        live.textContent = plain(html);
+        hit.setAttribute("aria-valuenow", String(i));
+        hit.setAttribute("aria-valuetext", plain(html));
+      };
+      hit.addEventListener("pointermove", (ev) => {
+        const r = svg.getBoundingClientRect();
+        const px = (ev.clientX - r.left) * (w / r.width);
+        activate(Math.round(((px - m.l) / pw) * (o.x.length - 1)));
       });
-      hit.addEventListener("pointerleave", () => { rule.setAttribute("opacity", 0); hideTip(tip); });
+      hit.addEventListener("focus", () => activate(focused));
+      hit.addEventListener("blur", () => { rule.setAttribute("opacity", 0); hideTip(tip); });
+      hit.addEventListener("pointerleave", () => { if (document.activeElement !== hit) { rule.setAttribute("opacity", 0); hideTip(tip); } });
+      hit.addEventListener("keydown", (e) => {
+        let j = null;
+        if (e.key === "ArrowLeft" || e.key === "ArrowDown") j = focused - 1;
+        else if (e.key === "ArrowRight" || e.key === "ArrowUp") j = focused + 1;
+        else if (e.key === "Home") j = 0;
+        else if (e.key === "End") j = o.x.length - 1;
+        else if (e.key === "Escape") { rule.setAttribute("opacity", 0); hideTip(tip); return; }
+        if (j == null) return;
+        e.preventDefault();
+        activate(j);
+      });
+      return svg;
     });
   }
 
   function map(container, opts) {
-    const o = Object.assign({ data: [], geo: null, active: null, onHover: null, ariaLabel: "Regional map" }, opts);
+    const o = Object.assign({ data: [], geo: null, active: null, selected: null, onHover: null, onSelect: null, ariaLabel: "Regional map" }, opts);
     container.innerHTML = "";
     const tip = document.createElement("div");
     tip.className = "chart-tip";
     tip.setAttribute("aria-hidden", "true");
     container.appendChild(tip);
+    const live = document.createElement("p");
+    live.className = "chart-live sr-only";
+    live.setAttribute("aria-live", "polite");
+    container.appendChild(live);
     const geo = o.geo;
     const svg = el("svg", { viewBox: geo.viewBox, width: "100%", class: "map-svg", preserveAspectRatio: "xMidYMid meet" }, container);
-    aria(svg, o.ariaLabel);
+    aria(svg, o.ariaLabel, true);
     const growths = o.data.map((d) => d.change).filter((v) => v != null);
     const gmin = Math.min(...growths), gmax = Math.max(...growths);
     const shade = (v) => {
@@ -466,19 +576,56 @@ window.TiroChart = (function () {
     };
     const byName = new Map(o.data.map((d) => [d.name, d]));
     const paths = new Map();
+    let selected = o.selected || null;
+
+    const anchorFor = (r, ev) => {
+      if (ev && ev.clientX) {
+        const rect = svg.getBoundingClientRect();
+        return [ev.clientX - rect.left, ev.clientY - rect.top];
+      }
+      const rect = svg.getBoundingClientRect();
+      try {
+        const pt = svg.createSVGPoint();
+        pt.x = r.label[0]; pt.y = r.label[1];
+        const screen = pt.matrixTransform(svg.getScreenCTM());
+        return [Math.max(12, screen.x - rect.left), Math.max(24, screen.y - rect.top)];
+      } catch (e) {
+        return [rect.width / 2, 40];
+      }
+    };
+
+    const select = (name) => {
+      selected = selected === name ? null : name;
+      paths.forEach((path, key) => {
+        const on = key === selected;
+        path.classList.toggle("is-selected", on);
+        path.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      if (o.onSelect) o.onSelect(selected);
+      live.textContent = selected ? selected + " selected." : "Region selection cleared.";
+      return selected;
+    };
+
+    const highlight = (name) => {
+      paths.forEach((path, key) => path.classList.toggle("is-active", key === name));
+    };
+
     geo.regions.forEach((r) => {
       const d = byName.get(r.name);
-      const p = el("path", { d: r.d, class: "region", fill: d ? shade(d.change) : "#B9D2CA", tabindex: "0", "aria-label": d ? `${r.name}: ${fmt.int(d.pop2023)} people, ${d.change}% growth since 2018` : r.name }, svg);
+      const p = el("path", { d: r.d, class: "region", fill: d ? shade(d.change) : "#B9D2CA", tabindex: "0", role: "button",
+        "aria-pressed": r.name === selected ? "true" : "false",
+        "aria-label": d ? `${r.name}: ${fmt.int(d.pop2023)} people, ${d.change > 0 ? "plus " : "minus "}${Math.abs(d.change)} per cent growth since 2018. Select for detail.` : r.name }, svg);
+      if (r.name === selected) p.classList.add("is-selected");
       paths.set(r.name, p);
+      const html = d ? `<span class="tip-year">${esc(r.name)}</span><span class="tip-row"><i style="background:${shade(d.change)}"></i><span>Population, 2023</span><b>${fmt.int(d.pop2023)}</b></span><span class="tip-row"><i style="background:transparent"></i><span>Change, 2018–23</span><b>${d.change > 0 ? "+" : ""}${d.change}%</b></span><span class="tip-note">Click or press Enter to hold this region</span>` : `<span class="tip-year">${esc(r.name)}</span>`;
       const show = (ev) => {
         if (o.active && o.active !== r.name) return;
         p.classList.add("is-active");
-        if (!d) return;
-        const html = `<span class="tip-year">${esc(r.name)}</span><span class="tip-row"><i style="background:${shade(d.change)}"></i><span>Population, 2023</span><b>${fmt.int(d.pop2023)}</b></span><span class="tip-row"><i style="background:transparent"></i><span>Change, 2018–23</span><b>${d.change > 0 ? "+" : ""}${d.change}%</b></span>`;
-        const rect = svg.getBoundingClientRect();
-        const cx = ev && ev.clientX ? ev.clientX - rect.left : 40;
-        const cy = ev && ev.clientY ? ev.clientY - rect.top : 40;
-        showTip(tip, html, cx, cy, container);
+        if (d) {
+          const at = anchorFor(r, ev);
+          showTip(tip, html, at[0], at[1], container);
+          live.textContent = plain(html);
+        }
         if (o.onHover) o.onHover(r.name);
       };
       const hide = () => {
@@ -487,11 +634,16 @@ window.TiroChart = (function () {
         if (o.onHover) o.onHover(null);
       };
       p.addEventListener("pointermove", show);
-      p.addEventListener("pointerleave", hide);
+      p.addEventListener("pointerleave", () => { if (document.activeElement !== p) hide(); });
       p.addEventListener("focus", () => show(null));
       p.addEventListener("blur", hide);
-      p.addEventListener("click", () => { if (o.onSelect) o.onSelect(r.name); });
+      p.addEventListener("click", (ev) => { select(r.name); show(ev); });
+      p.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(r.name); show(null); }
+        else if (e.key === "Escape") { selected = null; select(null); hide(); }
+      });
     });
+
     // bubbles: people, not area
     const pops = o.data.map((d) => d.pop2023);
     const pmax = Math.max(...pops);
@@ -522,17 +674,18 @@ window.TiroChart = (function () {
     el("line", { x1: 22, x2: 22, y1: 433, y2: 443, class: "scale-line" }, svg);
     el("line", { x1: 92, x2: 92, y1: 433, y2: 443, class: "scale-line" }, svg);
     text(svg, 57, 432, "200 km", "scale-text", { "text-anchor": "middle" });
+    return { highlight, select, getSelected: () => selected, svg };
   }
 
   function dumbbell(container, opts) {
     const o = Object.assign({ height: 280, rows: [], max: null, ariaLabel: "Change chart", tipFor: null }, opts);
-    frame(container, o.height, (w, h, tip) => {
+    frame(container, o.height, (w, h, tip, live) => {
       const narrow = w < 560;
       const m = { t: 16, r: narrow ? 40 : 54, b: 26, l: narrow ? 108 : 128 };
       const pw = w - m.l - m.r;
       const ph = h - m.t - m.b;
       const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", height: h }, container);
-      aria(svg, o.ariaLabel);
+      aria(svg, o.ariaLabel, true);
       const max = o.max || Math.max(...o.rows.flatMap((r) => [r.from, r.to])) * 1.12;
       const t = ticks(0, max, 4);
       const top = Math.max(...t);
@@ -558,16 +711,25 @@ window.TiroChart = (function () {
           grow.style.transformOrigin = "left center";
           grow.style.transform = "scaleX(0)";
           grow.style.animation = `tiro-grow-x .6s cubic-bezier(.2,.7,.2,1) ${i * .05}s forwards`;
+          grow.style.animationPlayState = "paused";
         }
         const html = o.tipFor ? o.tipFor(i) : `<span class="tip-year">${esc(r.name)}</span><span class="tip-row"><i style="background:var(--sea)"></i><span>2023</span><b>${r.to}%</b></span><span class="tip-row"><i style="background:var(--paper)"></i><span>2013</span><b>${r.from}%</b></span>`;
+        grow.setAttribute("tabindex", "0");
+        grow.setAttribute("role", "img");
+        grow.setAttribute("aria-label", plain(html));
         const show = (ev) => {
           const rect = svg.getBoundingClientRect();
-          showTip(tip, html, ev.clientX - rect.left, Math.max(26, cy - 8), container);
+          const left = ev && ev.clientX ? ev.clientX - rect.left : Math.max(x1, x2);
+          showTip(tip, html, left, Math.max(26, cy - 8), container);
+          live.textContent = plain(html);
         };
         grow.addEventListener("pointermove", show);
-        grow.addEventListener("pointerleave", () => hideTip(tip));
+        grow.addEventListener("focus", () => show(null));
+        grow.addEventListener("blur", () => hideTip(tip));
+        grow.addEventListener("pointerleave", () => { if (document.activeElement !== grow) hideTip(tip); });
       });
       el("line", { x1: m.l, x2: m.l + pw, y1: m.t + ph, y2: m.t + ph, class: "axis-line" }, svg);
+      return svg;
     });
   }
 

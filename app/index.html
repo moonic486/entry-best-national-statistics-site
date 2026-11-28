@@ -35,14 +35,14 @@
       <span>Search</span>
       <kbd>/</kbd>
     </button>
-    <button class="menu-trigger" id="menu-trigger" type="button" aria-expanded="false" aria-controls="mobile-menu">
+    <button class="menu-trigger" id="menu-trigger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Open menu">
       <span class="menu-label">Menu</span>
       <span class="menu-bars" aria-hidden="true"><i></i><i></i></span>
     </button>
   </div>
 </header>
 
-<div class="mobile-menu" id="mobile-menu" hidden>
+<div class="mobile-menu" id="mobile-menu" aria-hidden="true" hidden>
   <div class="mobile-menu-inner">
     <p class="mobile-menu-kicker">Chapters &middot; 2026 edition</p>
     <nav aria-label="Chapters, mobile">
@@ -102,15 +102,15 @@
   </div>
 </footer>
 
-<div class="search-sheet" id="search-sheet" role="dialog" aria-modal="true" aria-labelledby="search-title" hidden>
+<div class="search-sheet" id="search-sheet" role="dialog" aria-modal="true" aria-labelledby="search-title" aria-hidden="true" hidden>
   <div class="search-panel">
     <div class="search-panel-head">
       <label id="search-title" for="search-input">Search the annual</label>
       <button type="button" id="search-close" aria-label="Close search">Close</button>
     </div>
-    <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Population, rent, GDP, life expectancy…">
+    <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Population, rent, GDP, life expectancy…" role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false">
     <p class="search-hint">Chapters and indicators. Use the arrow keys, then Enter.</p>
-    <ul class="search-results" id="search-results"></ul>
+    <ul class="search-results" id="search-results" role="listbox" aria-label="Search results"></ul>
     <p class="search-empty" id="search-empty" hidden>No match. Try “census”, “migration”, “inflation”, or “housing”.</p>
   </div>
 </div>

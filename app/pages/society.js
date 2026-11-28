@@ -218,16 +218,9 @@
     }
 
     draw();
-    root.querySelectorAll("[data-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        tab = btn.getAttribute("data-tab");
-        root.querySelectorAll("[data-tab]").forEach((b) => {
-          const on = b === btn;
-          b.classList.toggle("is-active", on);
-          b.setAttribute("aria-selected", on ? "true" : "false");
-        });
-        draw();
-      });
+    U.bindTabs(root, "data-tab", (btn) => {
+      tab = btn.getAttribute("data-tab");
+      draw();
     });
   }
 
