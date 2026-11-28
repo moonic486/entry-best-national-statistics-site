@@ -1,4 +1,4 @@
-/* Tiro — chapter 05, Sources & methods. */
+/* Tiro — chapter 06, Sources & methods. */
 
 (function () {
   const D = window.TIRO_DATA;
@@ -123,7 +123,7 @@
           <div><span class="stamp-label">Published</span><span class="stamp-value">29 Nov 2026</span></div>
           <div><span class="stamp-label">Sources</span><span class="stamp-value">6</span></div>
           <div><span class="stamp-label">Figures</span><span class="stamp-value">${D.ledger.length + D.social.censusRows.length + D.regions.list.length}+</span></div>
-          <div><span class="stamp-label">Chapters</span><span class="stamp-value">5</span></div>
+          <div><span class="stamp-label">Chapters</span><span class="stamp-value">6</span></div>
           <div><span class="stamp-label">Licence</span><span class="stamp-value">MIT</span></div>
         </div>
       </section>

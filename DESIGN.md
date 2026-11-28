@@ -1,6 +1,6 @@
 # Tiro — design specification
 
-**Tiro** (te reo Māori: *to look, to observe*) is an independent statistical annual for Aotearoa New Zealand. It is a working national statistics portal: five linked chapters, hand-drawn SVG plates, a real regional map, and a source register for every figure. This document fixes the visual system before any page code is written.
+**Tiro** (te reo Māori: *to look, to observe*) is an independent statistical annual for Aotearoa New Zealand. It is a working national statistics portal: six linked chapters, hand-drawn SVG plates, a real regional map, and a source register for every figure. This document fixes the visual system before any page code is written.
 
 ## 1. Visual theme & atmosphere
 

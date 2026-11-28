@@ -553,7 +553,7 @@ window.TiroChart = (function () {
   }
 
   function map(container, opts) {
-    const o = Object.assign({ data: [], geo: null, active: null, selected: null, onHover: null, onSelect: null, ariaLabel: "Regional map" }, opts);
+    const o = Object.assign({ data: [], geo: null, active: null, selected: null, onHover: null, onSelect: null, onOpen: null, ariaLabel: "Regional map" }, opts);
     container.innerHTML = "";
     const tip = document.createElement("div");
     tip.className = "chart-tip";
@@ -565,7 +565,8 @@ window.TiroChart = (function () {
     container.appendChild(live);
     const geo = o.geo;
     const svg = el("svg", { viewBox: geo.viewBox, width: "100%", class: "map-svg", preserveAspectRatio: "xMidYMid meet" }, container);
-    aria(svg, o.ariaLabel, true);
+    svg.setAttribute("role", "group");
+    svg.setAttribute("aria-label", o.ariaLabel + ". Tab through the regions; Enter " + (o.onOpen ? "opens the selected profile." : "holds the selected region."));
     const growths = o.data.map((d) => d.change).filter((v) => v != null);
     const gmin = Math.min(...growths), gmax = Math.max(...growths);
     const shade = (v) => {
@@ -612,12 +613,12 @@ window.TiroChart = (function () {
 
     geo.regions.forEach((r) => {
       const d = byName.get(r.name);
-      const p = el("path", { d: r.d, class: "region", fill: d ? shade(d.change) : "#B9D2CA", tabindex: "0", role: "button",
-        "aria-pressed": r.name === selected ? "true" : "false",
-        "aria-label": d ? `${r.name}: ${fmt.int(d.pop2023)} people, ${d.change > 0 ? "plus " : "minus "}${Math.abs(d.change)} per cent growth since 2018. Select for detail.` : r.name }, svg);
+      const p = el("path", { d: r.d, class: "region", fill: d ? shade(d.change) : "#B9D2CA", tabindex: "0", role: o.onOpen ? "link" : "button",
+        "aria-pressed": o.onOpen ? null : (r.name === selected ? "true" : "false"),
+        "aria-label": d ? `${r.name}: ${fmt.int(d.pop2023)} people, ${d.change > 0 ? "plus " : "minus "}${Math.abs(d.change)} per cent growth since 2018. ${o.onOpen ? "Open for detail." : "Select for detail."}` : r.name }, svg);
       if (r.name === selected) p.classList.add("is-selected");
       paths.set(r.name, p);
-      const html = d ? `<span class="tip-year">${esc(r.name)}</span><span class="tip-row"><i style="background:${shade(d.change)}"></i><span>Population, 2023</span><b>${fmt.int(d.pop2023)}</b></span><span class="tip-row"><i style="background:transparent"></i><span>Change, 2018–23</span><b>${d.change > 0 ? "+" : ""}${d.change}%</b></span><span class="tip-note">Click or press Enter to hold this region</span>` : `<span class="tip-year">${esc(r.name)}</span>`;
+      const html = d ? `<span class="tip-year">${esc(r.name)}</span><span class="tip-row"><i style="background:${shade(d.change)}"></i><span>Population, 2023</span><b>${fmt.int(d.pop2023)}</b></span><span class="tip-row"><i style="background:transparent"></i><span>Change, 2018–23</span><b>${d.change > 0 ? "+" : ""}${d.change}%</b></span><span class="tip-note">${o.onOpen ? "Click or press Enter to open the region profile" : "Click or press Enter to hold this region"}</span>` : `<span class="tip-year">${esc(r.name)}</span>`;
       const show = (ev) => {
         if (o.active && o.active !== r.name) return;
         p.classList.add("is-active");
@@ -637,9 +638,16 @@ window.TiroChart = (function () {
       p.addEventListener("pointerleave", () => { if (document.activeElement !== p) hide(); });
       p.addEventListener("focus", () => show(null));
       p.addEventListener("blur", hide);
-      p.addEventListener("click", (ev) => { select(r.name); show(ev); });
+      p.addEventListener("click", (ev) => {
+        if (o.onOpen) { live.textContent = "Opening the " + r.name + " profile."; o.onOpen(r.name); return; }
+        select(r.name); show(ev);
+      });
       p.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(r.name); show(null); }
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (o.onOpen) { live.textContent = "Opening the " + r.name + " profile."; o.onOpen(r.name); }
+          else { select(r.name); show(null); }
+        }
         else if (e.key === "Escape") { selected = null; select(null); hide(); }
       });
     });

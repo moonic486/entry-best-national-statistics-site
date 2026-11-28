@@ -123,17 +123,18 @@
           <div><span>Change, 2018&ndash;23</span><b class="up">+6.3%</b></div>
           <div><span>Share of national</span><b>100%</b></div>
         </div>
-        <p class="mr-note">Select a region on the map to hold its figures. The Chatham Islands lie outside the frame.</p>`;
+        <p class="mr-note">Hover, focus or tap a region to read it; open it for the full profile. The Chatham Islands lie outside the frame.</p>
+      <p class="mr-more"><a href="#/regions">More regions: all 17 profiles</a></p>`;
     }
     const north = r.island === "North";
-    return `<p class="mr-kicker">${north ? "North Island" : "South Island"} &middot; selected region</p>
+    return `<p class="mr-kicker">${north ? "North Island" : "South Island"} &middot; region preview</p>
       <p class="mr-name">${r.name}</p>
       <div class="mr-grid">
         <div><span>Population, 2023</span><b>${C.fmt.int(r.pop2023)}</b></div>
         <div><span>Change, 2018&ndash;23</span><b class="${r.change >= 0 ? "up" : "down"}">${r.change > 0 ? "+" : ""}${r.change}%</b></div>
         <div><span>Share of national</span><b>${r.share < 0.1 ? "&lt;0.1" : r.share.toFixed(1)}%</b></div>
       </div>
-      <p class="mr-note">Usually resident population, 2023 Census. <a href="#/population">More regions and age structure</a>.</p>`;
+      <p class="mr-note">Usually resident population, 2023 Census. <a href="#/region/${window.TiroUI.slug(r.name)}">Open the ${r.name} profile</a>.</p>`;
   }
 
   function render(root) {
@@ -141,7 +142,7 @@
     root.innerHTML = `
       ${U.heroHead({
         lede: `New Zealand is a country of just over five million people, 268,000 square kilometres of land, and a statistical record that reaches back to the nineteenth century. <strong>Tiro</strong> gathers the latest official figures and shows the year and the source behind every one.`,
-        meta: ["Edition 2026", "Updated 29 November 2026", "Five chapters", "Data: World Bank WDI, Stats NZ"],
+        meta: ["Edition 2026", "Updated 29 November 2026", "Six chapters", "Data: World Bank WDI, Stats NZ"],
         figures: D.headline,
         spark: sparkSvg(),
       })}
@@ -199,7 +200,7 @@
       <section class="container section" aria-labelledby="map-title">
         <div class="section-head">
           <h2 id="map-title">Where we live</h2>
-          <p>Three in four people live in the North Island. Auckland alone holds one in three. Hover, focus or tap a region to read it.</p>
+          <p>Three in four people live in the North Island. Auckland alone holds one in three. Hover, focus or tap a region to read it, then open its profile.</p>
         </div>
         <div class="map-layout">
           <div class="map-col">
@@ -215,14 +216,14 @@
           <div class="map-side">
             <table class="data-table" style="min-width:0">
               <thead><tr><th>Region</th><th class="num">Population</th><th class="num">2018&ndash;23</th><th class="num">Share</th></tr></thead>
-              <tbody>${top.map((r) => `<tr data-region="${r.name}">
-                <td class="region-name"><a href="#/population" style="color:inherit;text-decoration:none">${r.name}</a></td>
+              <tbody>${top.map((r) => `<tr data-region="${r.name}" class="is-clickable">
+                <td class="region-name"><a href="#/region/${U.slug(r.name)}">${r.name}</a></td>
                 <td class="num">${C.fmt.int(r.pop2023)}</td>
                 <td class="num" style="color:var(--sea)">+${r.change}%</td>
                 <td class="num">${r.share.toFixed(1)}%</td>
               </tr>`).join("")}</tbody>
             </table>
-            <p class="table-caption">Usually resident population, 2023 Census. <a href="#/population">All 16 regions and the age structure</a>.</p>
+            <p class="table-caption">Usually resident population, 2023 Census. <a href="#/regions">More regions: all 17 profiles</a> &middot; <a href="#/population">age structure and migration</a>.</p>
             <div class="note-grid" style="grid-template-columns:1fr;margin-top:24px;border-bottom:0">
               <div class="note" style="border-bottom:0;padding-left:0;padding-right:0">
                 <span class="note-fig">76.3%</span>
@@ -260,13 +261,14 @@
       </section>
 
       <section class="container section">
-        ${U.sectionHead("The five chapters", "A publication, not a dashboard: each chapter is a complete reading of one part of the country.")}
+        ${U.sectionHead("The six chapters", "A publication, not a dashboard: each chapter is a complete reading of one part of the country.")}
         ${U.chapterList([
           { route: "home", num: "01", title: "Overview", desc: "The record at a glance, the long population curve and the national ledger.", count: "4 charts · 1 map" },
           { route: "population", num: "02", title: "Population", desc: "The census, the age structure, migration and the regions.", count: "5 charts · 1 map" },
           { route: "economy", num: "03", title: "Economy", desc: "Output per person, prices, work, trade and the shape of the economy.", count: "4 charts · 1 table" },
           { route: "society", num: "04", title: "Society", desc: "Health, education and housing, with the census change since 2013.", count: "3 views · 1 table" },
           { route: "sources", num: "05", title: "Sources & methods", desc: "The agencies, the definitions, the downloads and the limits.", count: "6 sources · 10 definitions" },
+          { route: "compare", num: "06", title: "Compare", desc: "New Zealand against Australia, Canada, Ireland and the United Kingdom, on six measures.", count: "2 charts · 1 table" },
         ])}
       </section>
     `;
@@ -291,12 +293,26 @@
       data: D.regions.list.filter((r) => r.island !== "Chatham"),
       geo: window.TIRO_GEO,
       ariaLabel: "Regional population and growth, 2018 to 2023",
-      onHover: (name) => rows.forEach((tr) => tr.classList.toggle("is-linked", tr.getAttribute("data-region") === name)),
-      onSelect: (name) => { readout.innerHTML = regionReadout(name); },
+      onHover: (name) => {
+        rows.forEach((tr) => tr.classList.toggle("is-linked", tr.getAttribute("data-region") === name));
+        readout.innerHTML = regionReadout(name);
+      },
+      onOpen: (name) => { location.hash = "#/region/" + U.slug(name); },
     });
     rows.forEach((tr) => {
-      tr.addEventListener("mouseenter", () => mapApi.highlight(tr.getAttribute("data-region")));
-      tr.addEventListener("mouseleave", () => mapApi.highlight(null));
+      const name = tr.getAttribute("data-region");
+      tr.addEventListener("mouseenter", () => {
+        mapApi.highlight(name);
+        readout.innerHTML = regionReadout(name);
+      });
+      tr.addEventListener("mouseleave", () => {
+        mapApi.highlight(null);
+        readout.innerHTML = regionReadout(null);
+      });
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
+        location.hash = "#/region/" + U.slug(name);
+      });
     });
   }
 

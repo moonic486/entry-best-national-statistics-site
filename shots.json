@@ -1,6 +1,6 @@
 [
-  { "file": "1-overview.png", "path": "#/", "viewport": { "width": 1280, "height": 1100 }, "scroll": "top" },
-  { "file": "2-regions-map.png", "path": "#/", "viewport": { "width": 1280, "height": 1100 }, "scroll": "home map", "state": "Auckland selected, Canterbury hovered" },
-  { "file": "3-economy-comparison.png", "path": "#/economy", "viewport": { "width": 1280, "height": 1000 }, "scroll": "first plate", "state": "2017 tooltip" },
-  { "file": "4-society-phone.png", "path": "#/society", "viewport": { "width": 390, "height": 844 }, "scroll": "society tabs" }
+  { "file": "1-overview.png", "path": "#/", "viewport": { "width": 1280, "height": 1100 }, "scroll": "top", "state": "home hero and the 1990–2024 signature" },
+  { "file": "2-compare.png", "path": "#/compare", "viewport": { "width": 1280, "height": 1100 }, "scroll": "top", "state": "New Zealand against Australia, six connected dots" },
+  { "file": "3-regions-map.png", "path": "#/", "viewport": { "width": 1280, "height": 1100 }, "scroll": "home map", "state": "Canterbury hovered; its table row and readout linked" },
+  { "file": "4-society-phone.png", "path": "#/society", "viewport": { "width": 390, "height": 844 }, "scroll": "society tabs", "state": "Health tab chart and facts on a phone" }
 ]

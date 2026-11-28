@@ -11,6 +11,9 @@
     population: "pages/population.js",
     economy: "pages/economy.js",
     society: "pages/society.js",
+    compare: "pages/compare.js",
+    regions: "pages/regions.js",
+    region: "pages/region.js",
     sources: "pages/sources.js",
   };
   const TITLES = {
@@ -18,6 +21,9 @@
     population: "Population — Tiro",
     economy: "Economy — Tiro",
     society: "Society — Tiro",
+    compare: "Compare — Tiro",
+    regions: "Regions — Tiro",
+    region: "Region — Tiro",
     sources: "Sources & methods — Tiro",
     missing: "Not found — Tiro",
   };
@@ -43,13 +49,18 @@
       { kind: "Chapter", name: "Population", note: "People, age, migration, regions", route: "population" },
       { kind: "Chapter", name: "Economy", note: "Output, prices, work, trade", route: "economy" },
       { kind: "Chapter", name: "Society", note: "Health, education, housing", route: "society" },
+      { kind: "Index", name: "Regions", note: "Profiles of 16 regions and the Chatham Islands", route: "regions" },
       { kind: "Chapter", name: "Sources & methods", note: "Every agency and definition", route: "sources" },
+      { kind: "Chapter", name: "Compare", note: "New Zealand against five countries", route: "compare" },
     ];
     (DATA.ledger || []).forEach((row) => {
       items.push({ kind: "Indicator", name: row.indicator, note: row.value + " · " + row.year + " · " + row.source, route: row.page });
     });
     (DATA.social && DATA.social.censusRows ? DATA.social.censusRows : []).forEach((row) => {
       items.push({ kind: "Indicator", name: row.indicator, note: row.source + " · 2023 Census", route: "society" });
+    });
+    (DATA.regions && DATA.regions.list ? DATA.regions.list : []).forEach((r) => {
+      items.push({ kind: "Region", name: r.name, note: window.TiroChart.fmt.int(r.pop2023) + " people · 2023 Census", route: "region/" + window.TiroUI.slug(r.name) });
     });
     (DATA.sources || []).forEach((s) => {
       items.push({ kind: "Source", name: s.dataset, note: s.agency + " · " + s.coverage, route: "sources" });
@@ -65,7 +76,8 @@
       { kind: "Indicator", name: "Sector shares", note: "Agriculture, industry and services", route: "economy" },
       { kind: "Indicator", name: "Home ownership", note: "66.0% of households, 2023", route: "society" },
       { kind: "Indicator", name: "Median weekly rent", note: "NZ$450, 2023", route: "society" },
-      { kind: "Indicator", name: "Life expectancy", note: "82.0 years, 2024", route: "society" }
+      { kind: "Indicator", name: "Life expectancy", note: "82.0 years, 2024", route: "society" },
+      { kind: "Indicator", name: "Country comparison", note: "Six measures, five countries, 1990 and 2024", route: "compare" }
     );
     const seen = new Set();
     return items.filter((it) => {
@@ -160,12 +172,14 @@
 
   /* ---------- routing ---------- */
 
-  function routeFromHash() {
-    const raw = (location.hash || "#/").replace(/^#\/?/, "").split(/[/?]/)[0];
-    if (!raw) return "home";
-    return PAGE_FILES[raw] ? raw : "missing";
+  function parseHash() {
+    const raw = (location.hash || "#/").replace(/^#\/?/, "");
+    const cut = raw.indexOf("?");
+    const path = cut < 0 ? raw : raw.slice(0, cut);
+    const query = cut < 0 ? "" : raw.slice(cut + 1);
+    const segments = path.split("/").filter(Boolean);
+    return { route: segments[0] || "home", segments, params: new URLSearchParams(query) };
   }
-
   function loadPage(route) {
     if (route === "missing") return Promise.resolve();
     if (window.TIRO_PAGES && window.TIRO_PAGES[route]) return Promise.resolve();
@@ -191,13 +205,14 @@
     main.innerHTML = `<header class="page-head container">
       <p class="section-mark"><span>?</span>Not found</p>
       <h1>That page is not in this edition.</h1>
-      <p class="lede">The annual has five chapters: overview, population, economy, society, and sources and methods.</p>
+      <p class="lede">The annual has six chapters: overview, population, economy, society, compare, and sources and methods.</p>
       <div class="head-meta"><a href="#/">Return to the overview</a></div>
     </header>`;
   }
 
   async function render() {
-    const route = routeFromHash();
+    const parsed = parseHash();
+    const route = PAGE_FILES[parsed.route] ? parsed.route : "missing";
     closeMenu(false);
     closeSearch(false);
     window.TiroChart.clearAll();
@@ -212,8 +227,8 @@
       document.title = TITLES.missing;
     } else {
       main.innerHTML = "";
-      window.TIRO_PAGES[route].render(main);
-      document.title = TITLES[route];
+      const title = window.TIRO_PAGES[route].render(main, { params: parsed.params, segments: parsed.segments });
+      document.title = title || TITLES[route];
     }
     currentRoute = route;
     document.documentElement.setAttribute("data-route", route);

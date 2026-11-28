@@ -1,8 +1,9 @@
-/* Tiro — small HTML component helpers shared by the five chapters.
+/* Tiro — small HTML component helpers shared by the six chapters.
    These return strings; the page modules own their content and wiring. */
 
 window.TiroUI = (function () {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const slug = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
   function pageHead(o) {
     return `<header class="page-head container">
@@ -151,5 +152,5 @@ window.TiroUI = (function () {
     });
   }
 
-  return { pageHead, heroHead, kpis, sectionHead, source, chapterList, countUp, revealOnView, bindTabs, esc };
+  return { pageHead, heroHead, kpis, sectionHead, source, chapterList, countUp, revealOnView, bindTabs, esc, slug };
 })();

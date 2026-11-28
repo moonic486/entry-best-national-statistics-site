@@ -119,12 +119,12 @@
       </section>
 
       <section class="container section">
-        ${U.sectionHead("Where the people are", "Every regional council area grew between 2018 and 2023. The fastest was Tasman; the slowest Southland. The Chatham Islands fell 5.4%.")}
+        ${U.sectionHead("Where the people are", "Every regional council area grew between 2018 and 2023 except the Chatham Islands. The fastest was Tasman; the slowest Southland. Click a region or a row for its profile.")}
         <div class="map-layout">
           <figure class="map-figure">
             <div class="chart" id="region-map" aria-label="Map of regional population and growth"></div>
             <div class="map-note">
-              <span class="map-key"><i></i> Circle = people</span>
+              <span class="map-key"><i></i> Circle = people &middot; click a region for its profile</span>
               <span>Shade = growth 2018–23 &middot; Stats NZ</span>
             </div>
           </figure>
@@ -149,7 +149,7 @@
               </table>
             </div>
             <p class="table-caption" id="region-caption"></p>
-            <p class="table-caption">Chatham Islands lies outside the map frame. Regional counts can differ from the national total by a few people because of fixed random rounding.</p>
+            <p class="table-caption">Chatham Islands lies outside the map frame. Regional counts can differ from the national total by a few people because of fixed random rounding. <a href="#/regions">Open the regional index</a>.</p>
           </div>
         </div>
       </section>
@@ -273,8 +273,8 @@
         if (state.sort === "name") return state.dir * a.name.localeCompare(b.name);
         return state.dir * ((a[state.sort] || 0) - (b[state.sort] || 0));
       });
-      tbody.innerHTML = rows.map((r) => `<tr data-region="${r.name}">
-        <td class="region-name">${r.name}${r.island === "Chatham" ? " <span class=island>inset</span>" : ""}</td>
+      tbody.innerHTML = rows.map((r) => `<tr data-region="${r.name}" class="is-clickable">
+        <td class="region-name"><a href="#/region/${U.slug(r.name)}">${r.name}</a>${r.island === "Chatham" ? " <span class=island>inset</span>" : ""}</td>
         <td class="num">${C.fmt.int(r.pop2023)}</td>
         <td class="num" style="color:${r.change >= 0 ? "var(--sea)" : "var(--rust)"}">${r.change > 0 ? "+" : ""}${r.change}%</td>
         <td class="num">${r.share < 0.1 ? "&lt;0.1" : r.share.toFixed(1)}%</td>
@@ -293,8 +293,13 @@
         }
       });
       tbody.querySelectorAll("tr").forEach((tr) => {
-        tr.addEventListener("mouseenter", () => mapApi.highlight(tr.getAttribute("data-region")));
+        const name = tr.getAttribute("data-region");
+        tr.addEventListener("mouseenter", () => mapApi.highlight(name));
         tr.addEventListener("mouseleave", () => mapApi.highlight(null));
+        tr.addEventListener("click", (e) => {
+          if (e.target.closest("a")) return;
+          location.hash = "#/region/" + U.slug(name);
+        });
       });
     }
 
@@ -302,6 +307,7 @@
       data: reg.filter((r) => r.island !== "Chatham"),
       geo: window.TIRO_GEO,
       ariaLabel: "Regional population and growth, 2018 to 2023",
+      onOpen: (name) => { location.hash = "#/region/" + U.slug(name); },
       onHover: (name) => {
         tbody.querySelectorAll("tr").forEach((tr) => tr.classList.toggle("is-linked", tr.getAttribute("data-region") === name));
         if (name) {
