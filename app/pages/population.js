@@ -125,7 +125,7 @@
             <div class="chart" id="region-map" aria-label="Map of regional population and growth"></div>
             <div class="map-note">
               <span class="map-key"><i></i> Circle = people</span>
-              <span>Shade = growth 2018–23</span>
+              <span>Shade = growth 2018–23 &middot; Stats NZ</span>
             </div>
           </figure>
           <div>
