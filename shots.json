@@ -1,0 +1,6 @@
+[
+  { "file": "1-overview.png", "path": "#/", "viewport": { "width": 1280, "height": 820 } },
+  { "file": "2-population-age.png", "path": "#/population", "viewport": { "width": 1280, "height": 1000 }, "scroll": "first plate" },
+  { "file": "3-economy-comparison.png", "path": "#/economy", "viewport": { "width": 1280, "height": 1000 }, "scroll": "first plate" },
+  { "file": "4-society-phone.png", "path": "#/society", "viewport": { "width": 390, "height": 844 }, "scroll": "society tabs" }
+]

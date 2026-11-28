@@ -1,0 +1,5 @@
+.research/
+shots/
+out/
+node_modules/
+*.log

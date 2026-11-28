@@ -1,0 +1,168 @@
+/* Tiro — chart plates: SVG marks, tooltips, legends, map. */
+
+.chart {
+  --tip-bg: var(--ink);
+  --tip-ink: var(--paper);
+}
+.chart svg { font-family: var(--font-mono); }
+.chart text { fill: var(--ink-2); font-size: 10px; }
+.chart .axis-line { stroke: var(--ink); stroke-width: 1; }
+.chart .grid-line { stroke: var(--rule); stroke-width: 1; }
+.chart .grid-line.is-zero { stroke: var(--ink-2); }
+.chart .axis-label { fill: var(--ink-2); font-size: 9.5px; }
+.chart .axis-label.is-strong { fill: var(--ink); }
+.chart .axis-title { fill: var(--ink-2); font-size: 9.5px; }
+.chart .series-line {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.chart .series-line.is-thin { stroke-width: 1.5; }
+.chart .series-line.is-dashed { stroke-dasharray: 5 4; }
+.chart .series-area { stroke: none; }
+.chart .stipple { opacity: .85; }
+.chart .last-dot {
+  stroke: var(--white);
+  stroke-width: 2;
+  fill: var(--gold);
+}
+.chart .hover-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; }
+.chart .hover-dot { stroke: var(--white); stroke-width: 1.5; }
+.chart .hit { fill: transparent; cursor: crosshair; }
+.chart .bar { shape-rendering: crispEdges; }
+.chart .bar:hover { opacity: .82; }
+.chart .bar-value { fill: var(--ink); font-size: 9.5px; }
+.chart .annotation-line { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 2 3; opacity: .7; }
+.chart .annotation-text { fill: var(--ink-2); font-size: 9px; }
+.chart .annotation-text.is-strong { fill: var(--ink); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 0 0 0; }
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+.legend-item[aria-pressed="true"] { color: var(--ink); }
+.legend-item[aria-pressed="false"] { text-decoration: line-through; opacity: .55; }
+.swatch { width: 13px; height: 3px; display: inline-block; }
+.swatch.is-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+.chart-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  min-width: 128px;
+  max-width: 220px;
+  padding: 9px 11px 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.55;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  transition: opacity .1s linear;
+  box-shadow: 4px 4px 0 rgba(15, 36, 34, .13);
+}
+.chart-tip.is-on { opacity: 1; }
+.chart-tip .tip-year {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--gold);
+  font-size: 10px;
+}
+.chart-tip .tip-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.chart-tip .tip-row i { width: 7px; height: 7px; flex: 0 0 auto; }
+.chart-tip .tip-row span { color: #c9d4cf; }
+.chart-tip .tip-row b { margin-left: auto; font-weight: 500; color: var(--paper); }
+.chart-tip .tip-note { display: block; margin-top: 4px; color: #b9c7c2; font-size: 9px; }
+
+.chart-empty {
+  padding: 30px 0;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* map */
+.map-svg .region {
+  fill: var(--sea-2);
+  stroke: var(--paper);
+  stroke-width: 1;
+  transition: fill .12s linear;
+  cursor: pointer;
+}
+.map-svg .region:hover, .map-svg .region.is-active { fill: var(--gold); }
+.map-svg .region:focus-visible { outline: none; stroke: var(--ink); stroke-width: 1.6; }
+.map-svg .bubble {
+  fill: rgba(12, 91, 85, .12);
+  stroke: var(--ink);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.map-svg .bubble-label {
+  fill: var(--ink);
+  font-size: 8.5px;
+  pointer-events: none;
+}
+.map-svg .map-grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 4; }
+.map-svg .north { fill: var(--ink); font-size: 9px; }
+.map-svg .north-line { stroke: var(--ink); stroke-width: 1; }
+.map-svg .scale-line { stroke: var(--ink); stroke-width: 1.5; }
+.map-svg .scale-text { fill: var(--ink-2); font-size: 8.5px; }
+
+/* age / horizontal bars */
+.chart .hbar { shape-rendering: crispEdges; }
+.chart .hbar:hover { opacity: .82; }
+.chart .hlabel { fill: var(--ink-2); font-size: 9px; }
+.chart .hvalue { fill: var(--ink); font-size: 9px; }
+.chart .zero-line { stroke: var(--ink); stroke-width: 1; }
+
+/* dumbbell */
+.chart .db-bar { fill: var(--sea); opacity: .9; }
+.chart .db-bar:hover { fill: var(--sea-2); }
+.chart .db-marker { fill: var(--paper); stroke: var(--ink); stroke-width: 1.3; }
+.chart .db-label { fill: var(--ink); font-size: 9px; }
+.chart .db-value { fill: var(--ink-2); font-size: 9px; }
+
+/* small multiples */
+.mini-plate { border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 26px; }
+.mini-plate h3 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  margin-bottom: 2px;
+}
+.mini-plate p { margin: 0 0 4px; color: var(--ink-2); font-size: 12.5px; }
+
+/* tooltip on narrow screens becomes a bar pinned above the plot */
+@media (max-width: 620px) {
+  .chart-tip {
+    position: absolute;
+    max-width: none;
+    transform: none;
+    font-size: 9.5px;
+    box-shadow: 3px 3px 0 rgba(15, 36, 34, .12);
+  }
+  .legend { gap: 4px 12px; }
+  .legend-item { font-size: 9.5px; }
+}
+
+/* transforms on SVG marks need a fill-box origin, not the view-box */
+.chart .bar, .chart .hbar, .chart .db-hit { transform-box: fill-box; }
+
+.chart .end-label { fill: var(--ink-2); font-size: 9.5px; }
